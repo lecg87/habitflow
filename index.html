@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>HabitFlow – Hábitos & Ahorro</title>
+<meta name="theme-color" content="#7c3aed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HabitFlow">
+<meta name="description" content="Gestión de hábitos diarios y plan de ahorro personal">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #16213e;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --border: #2d2d4e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* NAV */
+  nav { display: flex; align-items: center; gap: 8px; background: var(--surface); padding: 0 24px; height: 60px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  nav .logo { font-weight: 700; font-size: 1.1rem; color: var(--accent2); margin-right: 16px; }
+  nav .logo span { color: var(--accent); }
+  .nav-btn { background: none; border: none; color: var(--text2); cursor: pointer; padding: 8px 14px; border-radius: 8px; font-size: .9rem; transition: all .2s; }
+  .nav-btn:hover, .nav-btn.active { background: var(--accent); color: #fff; }
+  .nav-btn.active { color: #fff; }
+  #install-btn { display: none; margin-left: auto; background: rgba(124,58,237,.2); border: 1px solid var(--accent); color: var(--accent); }
+
+  /* LAYOUT */
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card-title { font-weight: 600; font-size: 1rem; margin-bottom: 16px; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; font-size: .8rem; }
+
+  /* GRID */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media(max-width:700px){ .grid2,.grid3,.grid4 { grid-template-columns: 1fr; } }
+
+  /* STAT CARDS */
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .stat-label { font-size: .78rem; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+  .stat-value { font-size: 2rem; font-weight: 700; margin-top: 4px; }
+  .stat-sub { font-size: .8rem; color: var(--text2); margin-top: 2px; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: .875rem; font-weight: 500; transition: all .2s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #6d28d9; }
+  .btn-success { background: var(--accent3); color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 5px 12px; font-size: .8rem; }
+
+  /* INPUTS */
+  .input-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .input-group label { font-size: .85rem; color: var(--text2); }
+  input, select, textarea { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 9px 12px; font-size: .9rem; width: 100%; outline: none; transition: border .2s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+
+  /* MODAL */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 200; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; width: 460px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+  .modal h3 { margin-bottom: 20px; font-size: 1.1rem; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* HABIT ITEMS */
+  .habit-list { display: flex; flex-direction: column; gap: 10px; }
+  .habit-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .habit-check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; transition: all .2s; flex-shrink: 0; }
+  .habit-check.done { background: var(--accent3); border-color: var(--accent3); }
+  .habit-check.done::after { content: '✓'; color: #fff; font-weight: 700; }
+  .habit-info { flex: 1; }
+  .habit-name { font-weight: 500; font-size: .95rem; }
+  .habit-meta { font-size: .78rem; color: var(--text2); margin-top: 2px; }
+  .habit-streak { font-size: .8rem; color: var(--warning); font-weight: 600; }
+  .progress-bar-wrap { background: var(--border); border-radius: 99px; height: 6px; width: 100%; margin-top: 6px; }
+  .progress-bar { height: 6px; border-radius: 99px; background: var(--accent3); transition: width .4s; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: .73rem; font-weight: 600; }
+  .badge-purple { background: rgba(124,58,237,.2); color: var(--accent); }
+  .badge-cyan { background: rgba(6,182,212,.2); color: var(--accent2); }
+  .badge-green { background: rgba(16,185,129,.2); color: var(--accent3); }
+  .badge-red { background: rgba(239,68,68,.2); color: var(--danger); }
+  .badge-yellow { background: rgba(245,158,11,.2); color: var(--warning); }
+
+  /* CALENDAR HEATMAP */
+  .heatmap { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .heatmap-cell { width: 14px; height: 14px; border-radius: 3px; background: var(--border); }
+  .heatmap-cell.d1 { background: rgba(16,185,129,.3); }
+  .heatmap-cell.d2 { background: rgba(16,185,129,.55); }
+  .heatmap-cell.d3 { background: rgba(16,185,129,.8); }
+  .heatmap-cell.d4 { background: var(--accent3); }
+
+  /* FINANCE */
+  .tx-list { display: flex; flex-direction: column; gap: 8px; }
+  .tx-item { display: flex; align-items: center; gap: 12px; background: var(--surface2); border-radius: 8px; padding: 11px 14px; }
+  .tx-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  .tx-info { flex: 1; }
+  .tx-name { font-size: .9rem; font-weight: 500; }
+  .tx-date { font-size: .75rem; color: var(--text2); }
+  .tx-amount { font-weight: 600; font-size: .95rem; }
+  .tx-amount.income { color: var(--accent3); }
+  .tx-amount.expense { color: var(--danger); }
+
+  /* RECOMMENDATION */
+  .rec-item { background: var(--surface2); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; padding: 14px 16px; margin-bottom: 10px; }
+  .rec-item.tip { border-color: var(--accent3); }
+  .rec-item.warning { border-color: var(--warning); }
+  .rec-title { font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
+  .rec-body { font-size: .83rem; color: var(--text2); line-height: 1.5; }
+
+  /* SECTION HEADER */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .section-header h2 { font-size: 1.2rem; font-weight: 700; }
+
+  /* SAVINGS GOAL */
+  .goal-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .goal-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .goal-name { font-weight: 600; }
+  .goal-amounts { font-size: .8rem; color: var(--text2); margin: 6px 0; }
+  .goal-pct { font-size: .8rem; font-weight: 600; color: var(--accent2); }
+
+  /* TABS inside page */
+  .tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 20px; width: fit-content; }
+  .tab { padding: 7px 16px; border-radius: 7px; cursor: pointer; font-size: .85rem; color: var(--text2); transition: all .2s; border: none; background: none; }
+  .tab.active { background: var(--accent); color: #fff; }
+
+  /* empty state */
+  .empty { text-align: center; padding: 40px 20px; color: var(--text2); }
+  .empty .empty-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .empty p { font-size: .9rem; }
+
+  .row { display: flex; gap: 16px; margin-bottom: 16px; }
+  .row > * { flex: 1; }
+
+  .section-gap { margin-bottom: 20px; }
+  .mt-4 { margin-top: 16px; }
+  .flex-end { display: flex; justify-content: flex-end; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Habit<span>Flow</span></div>
+  <button class="nav-btn active" onclick="showPage('dashboard')">Dashboard</button>
+  <button class="nav-btn" onclick="showPage('habits')">Hábitos</button>
+  <button class="nav-btn" onclick="showPage('progress')">Progreso</button>
+  <button class="nav-btn" onclick="showPage('finance')">Finanzas</button>
+  <button class="nav-btn" onclick="showPage('tips')">Recomendaciones</button>
+  <button id="install-btn" class="nav-btn btn-sm" title="Instalar app">⬇ Instalar</button>
+</nav>
+
+<main>
+
+<!-- ========== DASHBOARD ========== -->
+<div id="page-dashboard" class="page active">
+  <div class="section-header">
+    <h2>Resumen del día</h2>
+    <span id="dash-date" style="color:var(--text2);font-size:.9rem"></span>
+  </div>
+  <div class="grid4 section-gap" id="dash-stats"></div>
+  <div class="grid2 section-gap">
+    <div class="card">
+      <div class="card-title">Hábitos de hoy</div>
+      <div id="dash-habits" class="habit-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Resumen financiero</div>
+      <div id="dash-finance"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Completado esta semana</div>
+    <canvas id="weekChart" height="90"></canvas>
+  </div>
+</div>
+
+<!-- ========== HABITS ========== -->
+<div id="page-habits" class="page">
+  <div class="section-header">
+    <h2>Mis Hábitos</h2>
+    <button class="btn btn-primary" onclick="openHabitModal()">+ Nuevo hábito</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="filterHabits('all',this)">Todos</button>
+    <button class="tab" onclick="filterHabits('salud',this)">Salud</button>
+    <button class="tab" onclick="filterHabits('productividad',this)">Productividad</button>
+    <button class="tab" onclick="filterHabits('bienestar',this)">Bienestar</button>
+    <button class="tab" onclick="filterHabits('finanzas',this)">Finanzas</button>
+  </div>
+  <div id="habits-list" class="habit-list"></div>
+</div>
+
+<!-- ========== PROGRESS ========== -->
+<div id="page-progress" class="page">
+  <div class="section-header"><h2>Progreso</h2></div>
+  <div class="grid2 section-gap">
+    <div class="card">
+      <div class="card-title">Tasa de completado (últimos 30 días)</div>
+      <canvas id="completionChart" height="180"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Distribución por categoría</div>
+      <canvas id="categoryChart" height="180"></canvas>
+    </div>
+  </div>
+  <div class="card section-gap">
+    <div class="card-title">Mapa de actividad (últimas 10 semanas)</div>
+    <div id="heatmapWrap"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Racha por hábito</div>
+    <div id="streak-list"></div>
+  </div>
+</div>
+
+<!-- ========== FINANCE ========== -->
+<div id="page-finance" class="page">
+  <div class="section-header">
+    <h2>Finanzas & Ahorro</h2>
+    <button class="btn btn-primary" onclick="openTxModal()">+ Movimiento</button>
+  </div>
+  <div class="grid3 section-gap" id="finance-stats"></div>
+  <div class="grid2 section-gap">
+    <div class="card">
+      <div class="card-title">Gastos por categoría</div>
+      <canvas id="expenseChart" height="200"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Ingresos vs Gastos (6 meses)</div>
+      <canvas id="incomeChart" height="200"></canvas>
+    </div>
+  </div>
+  <div class="section-header mt-4">
+    <h3 style="font-size:1rem;font-weight:600">Metas de ahorro</h3>
+    <button class="btn btn-ghost btn-sm" onclick="openSavingModal()">+ Meta</button>
+  </div>
+  <div class="grid3 section-gap" id="savings-list"></div>
+  <div class="section-header">
+    <h3 style="font-size:1rem;font-weight:600">Movimientos recientes</h3>
+  </div>
+  <div id="tx-list" class="tx-list"></div>
+</div>
+
+<!-- ========== TIPS ========== -->
+<div id="page-tips" class="page">
+  <div class="section-header"><h2>Recomendaciones</h2></div>
+  <div id="recs-wrap"></div>
+</div>
+
+</main>
+
+<!-- ===== MODALS ===== -->
+<div class="modal-bg" id="modal-habit">
+  <div class="modal">
+    <h3 id="habit-modal-title">Nuevo Hábito</h3>
+    <div class="input-group"><label>Nombre</label><input id="h-name" placeholder="Ej: Meditar 10 minutos"></div>
+    <div class="row">
+      <div class="input-group"><label>Categoría</label>
+        <select id="h-cat">
+          <option value="salud">Salud</option>
+          <option value="productividad">Productividad</option>
+          <option value="bienestar">Bienestar</option>
+          <option value="finanzas">Finanzas</option>
+        </select>
+      </div>
+      <div class="input-group"><label>Frecuencia</label>
+        <select id="h-freq">
+          <option value="diario">Diario</option>
+          <option value="semanal">Semanal</option>
+        </select>
+      </div>
+    </div>
+    <div class="input-group"><label>Meta (días consecutivos)</label><input id="h-goal" type="number" min="1" value="30"></div>
+    <div class="input-group"><label>Icono (emoji)</label><input id="h-icon" placeholder="🎯" maxlength="2"></div>
+    <div class="input-group"><label>Notas (opcional)</label><textarea id="h-notes" rows="2" placeholder="Descripción o motivación…"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-habit')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveHabit()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-tx">
+  <div class="modal">
+    <h3>Nuevo Movimiento</h3>
+    <div class="input-group"><label>Tipo</label>
+      <select id="tx-type" onchange="updateTxCats()">
+        <option value="expense">Gasto</option>
+        <option value="income">Ingreso</option>
+      </select>
+    </div>
+    <div class="input-group"><label>Descripción</label><input id="tx-desc" placeholder="Ej: Supermercado"></div>
+    <div class="row">
+      <div class="input-group"><label>Monto ($)</label><input id="tx-amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+      <div class="input-group"><label>Categoría</label>
+        <select id="tx-cat"></select>
+      </div>
+    </div>
+    <div class="input-group"><label>Fecha</label><input id="tx-date" type="date"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-tx')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveTx()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-saving">
+  <div class="modal">
+    <h3>Nueva Meta de Ahorro</h3>
+    <div class="input-group"><label>Nombre</label><input id="sv-name" placeholder="Ej: Vacaciones en Europa"></div>
+    <div class="input-group"><label>Icono (emoji)</label><input id="sv-icon" placeholder="✈️" maxlength="2"></div>
+    <div class="row">
+      <div class="input-group"><label>Meta ($)</label><input id="sv-target" type="number" min="1" placeholder="5000"></div>
+      <div class="input-group"><label>Ahorrado ($)</label><input id="sv-current" type="number" min="0" value="0" placeholder="0"></div>
+    </div>
+    <div class="input-group"><label>Fecha límite</label><input id="sv-date" type="date"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-saving')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveSaving()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const TODAY = new Date().toISOString().slice(0,10);
+
+function load(key, def) {
+  try { return JSON.parse(localStorage.getItem('hf_'+key)) ?? def; } catch { return def; }
+}
+function save(key, val) {
+  localStorage.setItem('hf_'+key, JSON.stringify(val));
+}
+
+let habits = load('habits', []);
+let completions = load('completions', {}); // {date: [habitId,...]}
+let transactions = load('transactions', []);
+let savingGoals = load('savings', []);
+
+// ===================== SEED DATA =====================
+function seedIfEmpty() {
+  if (habits.length === 0) {
+    habits = [
+      { id: uid(), name: 'Ejercicio 30 min', cat: 'salud', freq: 'diario', goal: 30, icon: '🏃', notes: '', created: TODAY },
+      { id: uid(), name: 'Leer 20 páginas', cat: 'productividad', freq: 'diario', goal: 21, icon: '📚', notes: '', created: TODAY },
+      { id: uid(), name: 'Meditar 10 min', cat: 'bienestar', freq: 'diario', goal: 14, icon: '🧘', notes: '', created: TODAY },
+      { id: uid(), name: 'Revisar presupuesto', cat: 'finanzas', freq: 'semanal', goal: 12, icon: '💰', notes: '', created: TODAY },
+    ];
+    save('habits', habits);
+  }
+  if (transactions.length === 0) {
+    const past = (d) => { let dt = new Date(); dt.setDate(dt.getDate()-d); return dt.toISOString().slice(0,10); };
+    transactions = [
+      { id: uid(), type:'income', desc:'Salario', amount:3500, cat:'Salario', date: past(1) },
+      { id: uid(), type:'expense', desc:'Supermercado', amount:220, cat:'Alimentación', date: past(2) },
+      { id: uid(), type:'expense', desc:'Netflix', amount:15, cat:'Entretenimiento', date: past(3) },
+      { id: uid(), type:'expense', desc:'Gimnasio', amount:40, cat:'Salud', date: past(4) },
+      { id: uid(), type:'expense', desc:'Gasolina', amount:80, cat:'Transporte', date: past(5) },
+      { id: uid(), type:'income', desc:'Freelance', amount:450, cat:'Extra', date: past(6) },
+      { id: uid(), type:'expense', desc:'Restaurante', amount:65, cat:'Alimentación', date: past(7) },
+    ];
+    save('transactions', transactions);
+  }
+  if (savingGoals.length === 0) {
+    savingGoals = [
+      { id: uid(), name: 'Fondo de emergencia', icon: '🛡️', target: 5000, current: 1800, date: '2026-12-31' },
+      { id: uid(), name: 'Vacaciones', icon: '✈️', target: 2000, current: 650, date: '2026-08-01' },
+    ];
+    save('savings', savingGoals);
+    // seed some completions for last 14 days
+    for (let i=1;i<=14;i++) {
+      let d = new Date(); d.setDate(d.getDate()-i);
+      let ds = d.toISOString().slice(0,10);
+      completions[ds] = habits.slice(0, Math.random()>0.3?3:2).map(h=>h.id);
+    }
+    save('completions', completions);
+  }
+}
+
+function uid() { return Math.random().toString(36).slice(2,10); }
+
+// ===================== NAV =====================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  renderPage(id);
+}
+
+function renderPage(id) {
+  if (id==='dashboard') renderDashboard();
+  if (id==='habits') renderHabits('all');
+  if (id==='progress') renderProgress();
+  if (id==='finance') renderFinance();
+  if (id==='tips') renderTips();
+}
+
+// ===================== DASHBOARD =====================
+function renderDashboard() {
+  const dateEl = document.getElementById('dash-date');
+  dateEl.textContent = new Date().toLocaleDateString('es-ES', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  const todayDone = (completions[TODAY]||[]).length;
+  const total = habits.filter(h=>h.freq==='diario').length;
+  const pct = total ? Math.round(todayDone/total*100) : 0;
+  const maxStreak = habits.reduce((m,h)=>Math.max(m,getStreak(h.id)),0);
+  const totalExp = transactions.filter(t=>t.type==='expense' && t.date.slice(0,7)===TODAY.slice(0,7)).reduce((s,t)=>s+t.amount,0);
+  const totalInc = transactions.filter(t=>t.type==='income' && t.date.slice(0,7)===TODAY.slice(0,7)).reduce((s,t)=>s+t.amount,0);
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat"><div class="stat-label">Hábitos hoy</div><div class="stat-value" style="color:var(--accent3)">${todayDone}/${total}</div><div class="stat-sub">${pct}% completado</div></div>
+    <div class="stat"><div class="stat-label">Racha máxima</div><div class="stat-value" style="color:var(--warning)">${maxStreak} 🔥</div><div class="stat-sub">días consecutivos</div></div>
+    <div class="stat"><div class="stat-label">Gastos del mes</div><div class="stat-value" style="color:var(--danger)">$${totalExp.toFixed(0)}</div><div class="stat-sub">este mes</div></div>
+    <div class="stat"><div class="stat-label">Balance mensual</div><div class="stat-value" style="color:${totalInc-totalExp>=0?'var(--accent3)':'var(--danger)'}">$${(totalInc-totalExp).toFixed(0)}</div><div class="stat-sub">ingresos - gastos</div></div>
+  `;
+
+  const dashHabits = document.getElementById('dash-habits');
+  const daily = habits.filter(h=>h.freq==='diario');
+  if (!daily.length) { dashHabits.innerHTML = '<div class="empty"><div class="empty-icon">🎯</div><p>Sin hábitos aún</p></div>'; return; }
+  dashHabits.innerHTML = daily.map(h=>{
+    const done = (completions[TODAY]||[]).includes(h.id);
+    const str = getStreak(h.id);
+    return `<div class="habit-item">
+      <div class="habit-check ${done?'done':''}" onclick="toggleToday('${h.id}',this)"></div>
+      <div class="habit-info">
+        <div class="habit-name">${h.icon||'🎯'} ${h.name}</div>
+        <div class="habit-meta">${str>0?`🔥 ${str} días de racha`:''}</div>
+        <div class="progress-bar-wrap"><div class="progress-bar" style="width:${Math.min(100,str/h.goal*100)}%"></div></div>
+      </div>
+      <span class="badge ${catBadge(h.cat)}">${h.cat}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('dash-finance').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;padding:12px;background:var(--surface2);border-radius:8px">
+        <span style="color:var(--text2)">Ingresos este mes</span><span style="color:var(--accent3);font-weight:600">+$${totalInc.toFixed(2)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:12px;background:var(--surface2);border-radius:8px">
+        <span style="color:var(--text2)">Gastos este mes</span><span style="color:var(--danger);font-weight:600">-$${totalExp.toFixed(2)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:12px;background:var(--surface2);border-radius:8px">
+        <span style="color:var(--text2)">Disponible</span><span style="color:var(--accent2);font-weight:600">$${(totalInc-totalExp).toFixed(2)}</span>
+      </div>
+      ${savingGoals.map(g=>{
+        const p=Math.min(100,Math.round(g.current/g.target*100));
+        return `<div style="padding:12px;background:var(--surface2);border-radius:8px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>${g.icon} ${g.name}</span><span style="color:var(--accent2)">${p}%</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:${p}%;background:var(--accent2)"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  // Week chart
+  const labels=[], data=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=d.toISOString().slice(0,10);
+    labels.push(d.toLocaleDateString('es-ES',{weekday:'short'}));
+    const tot=habits.filter(h=>h.freq==='diario').length;
+    const done=(completions[ds]||[]).length;
+    data.push(tot?Math.round(done/tot*100):0);
+  }
+  destroyChart('weekChart');
+  charts['weekChart']=new Chart(document.getElementById('weekChart'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'% completado',data,backgroundColor:'rgba(124,58,237,.7)',borderRadius:6}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{max:100,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94a3b8',callback:v=>v+'%'}},x:{grid:{display:false},ticks:{color:'#94a3b8'}}}}
+  });
+}
+
+// ===================== HABITS =====================
+let currentFilter='all';
+function filterHabits(f,el){
+  currentFilter=f;
+  document.querySelectorAll('#page-habits .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderHabits(f);
+}
+function renderHabits(filter) {
+  const list = document.getElementById('habits-list');
+  let filtered = filter==='all'?habits:habits.filter(h=>h.cat===filter);
+  if(!filtered.length){list.innerHTML='<div class="empty"><div class="empty-icon">🎯</div><p>No hay hábitos en esta categoría. ¡Crea uno nuevo!</p></div>';return;}
+  list.innerHTML=filtered.map(h=>{
+    const done=(completions[TODAY]||[]).includes(h.id);
+    const str=getStreak(h.id);
+    const rate=getRate(h.id,30);
+    return `<div class="habit-item">
+      <div class="habit-check ${done?'done':''}" onclick="toggleToday('${h.id}',this)"></div>
+      <div class="habit-info">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="habit-name">${h.icon||'🎯'} ${h.name}</span>
+          <span class="badge ${catBadge(h.cat)}">${h.cat}</span>
+          <span class="badge badge-yellow">${h.freq}</span>
+        </div>
+        <div class="habit-meta">Meta: ${h.goal} días • ${rate}% completado (30d) ${h.notes?'• '+h.notes:''}</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+          <div class="progress-bar-wrap" style="flex:1"><div class="progress-bar" style="width:${Math.min(100,str/h.goal*100)}%"></div></div>
+          <span class="habit-streak">${str>0?'🔥'+str:''}</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+        <span style="font-size:.8rem;color:var(--text2)">${str}/${h.goal} días</span>
+        <button class="btn btn-ghost btn-sm" onclick="deleteHabit('${h.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleToday(id, el) {
+  const c = completions[TODAY]||[];
+  const idx = c.indexOf(id);
+  if(idx>=0) c.splice(idx,1); else c.push(id);
+  completions[TODAY]=c;
+  save('completions',completions);
+  el.classList.toggle('done');
+  renderDashboard();
+}
+
+function deleteHabit(id){
+  if(!confirm('¿Eliminar este hábito?')) return;
+  habits=habits.filter(h=>h.id!==id);
+  save('habits',habits);
+  renderHabits(currentFilter);
+}
+
+let editingHabitId=null;
+function openHabitModal(id){
+  editingHabitId=id||null;
+  const h=id?habits.find(x=>x.id===id):null;
+  document.getElementById('habit-modal-title').textContent=h?'Editar Hábito':'Nuevo Hábito';
+  document.getElementById('h-name').value=h?.name||'';
+  document.getElementById('h-cat').value=h?.cat||'salud';
+  document.getElementById('h-freq').value=h?.freq||'diario';
+  document.getElementById('h-goal').value=h?.goal||30;
+  document.getElementById('h-icon').value=h?.icon||'';
+  document.getElementById('h-notes').value=h?.notes||'';
+  openModal('modal-habit');
+}
+
+function saveHabit(){
+  const name=document.getElementById('h-name').value.trim();
+  if(!name){alert('Escribe un nombre');return;}
+  if(editingHabitId){
+    const h=habits.find(x=>x.id===editingHabitId);
+    Object.assign(h,{name,cat:document.getElementById('h-cat').value,freq:document.getElementById('h-freq').value,goal:+document.getElementById('h-goal').value,icon:document.getElementById('h-icon').value||'🎯',notes:document.getElementById('h-notes').value});
+  } else {
+    habits.push({id:uid(),name,cat:document.getElementById('h-cat').value,freq:document.getElementById('h-freq').value,goal:+document.getElementById('h-goal').value,icon:document.getElementById('h-icon').value||'🎯',notes:document.getElementById('h-notes').value,created:TODAY});
+  }
+  save('habits',habits);
+  closeModal('modal-habit');
+  renderHabits(currentFilter);
+}
+
+// ===================== PROGRESS =====================
+function renderProgress(){
+  // Completion line chart last 30 days
+  const labels=[], data=[];
+  for(let i=29;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=d.toISOString().slice(0,10);
+    const tot=habits.filter(h=>h.freq==='diario').length;
+    const done=(completions[ds]||[]).length;
+    labels.push(i===0?'Hoy':d.toLocaleDateString('es-ES',{day:'numeric',month:'short'}));
+    data.push(tot?Math.round(done/tot*100):0);
+  }
+  destroyChart('completionChart');
+  charts['completionChart']=new Chart(document.getElementById('completionChart'),{
+    type:'line',
+    data:{labels,datasets:[{label:'% completado',data,borderColor:'var(--accent)',backgroundColor:'rgba(124,58,237,.15)',fill:true,tension:.4,pointRadius:2}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{max:100,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94a3b8',callback:v=>v+'%'}},x:{grid:{display:false},ticks:{color:'#94a3b8',maxTicksLimit:8}}}}
+  });
+
+  // Category donut
+  const cats={salud:0,productividad:0,bienestar:0,finanzas:0};
+  habits.forEach(h=>{ if(cats[h.cat]!==undefined) cats[h.cat]++; });
+  destroyChart('categoryChart');
+  charts['categoryChart']=new Chart(document.getElementById('categoryChart'),{
+    type:'doughnut',
+    data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:['#7c3aed','#06b6d4','#10b981','#f59e0b'],borderWidth:0}]},
+    options:{plugins:{legend:{labels:{color:'#94a3b8',padding:12}}},cutout:'65%'}
+  });
+
+  // Heatmap
+  const wrap=document.getElementById('heatmapWrap');
+  wrap.innerHTML='';
+  const hm=document.createElement('div'); hm.className='heatmap';
+  const tot=habits.filter(h=>h.freq==='diario').length||1;
+  for(let i=69;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=d.toISOString().slice(0,10);
+    const n=(completions[ds]||[]).length;
+    const pct=n/tot;
+    const cell=document.createElement('div'); cell.className='heatmap-cell';
+    if(pct>0) cell.classList.add('d'+Math.min(4,Math.ceil(pct*4)));
+    cell.title=ds+': '+n+' hábito(s)';
+    hm.appendChild(cell);
+  }
+  wrap.appendChild(hm);
+
+  // Streak per habit
+  document.getElementById('streak-list').innerHTML=habits.map(h=>{
+    const s=getStreak(h.id); const r=getRate(h.id,30);
+    return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:1.3rem;width:32px;text-align:center">${h.icon||'🎯'}</span>
+      <div style="flex:1">
+        <div style="font-weight:500">${h.name}</div>
+        <div class="progress-bar-wrap" style="margin-top:6px"><div class="progress-bar" style="width:${r}%"></div></div>
+      </div>
+      <div style="text-align:right">
+        <div style="color:var(--warning);font-weight:700">${s>0?'🔥'+s+' días':'-'}</div>
+        <div style="font-size:.75rem;color:var(--text2)">${r}% (30d)</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===================== FINANCE =====================
+const expCats=['Alimentación','Transporte','Salud','Entretenimiento','Servicios','Ropa','Educación','Otros'];
+const incCats=['Salario','Extra','Inversión','Regalo','Otros'];
+
+function updateTxCats(){
+  const type=document.getElementById('tx-type').value;
+  const sel=document.getElementById('tx-cat');
+  const cats=type==='expense'?expCats:incCats;
+  sel.innerHTML=cats.map(c=>`<option>${c}</option>`).join('');
+}
+
+function renderFinance(){
+  const curMonth=TODAY.slice(0,7);
+  const monthTx=transactions.filter(t=>t.date.slice(0,7)===curMonth);
+  const totalInc=monthTx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const totalExp=monthTx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const balance=totalInc-totalExp;
+  const totalSaved=savingGoals.reduce((s,g)=>s+g.current,0);
+
+  document.getElementById('finance-stats').innerHTML=`
+    <div class="stat"><div class="stat-label">Ingresos este mes</div><div class="stat-value" style="color:var(--accent3)">$${totalInc.toFixed(2)}</div></div>
+    <div class="stat"><div class="stat-label">Gastos este mes</div><div class="stat-value" style="color:var(--danger)">$${totalExp.toFixed(2)}</div></div>
+    <div class="stat"><div class="stat-label">Total ahorrado</div><div class="stat-value" style="color:var(--accent2)">$${totalSaved.toFixed(2)}</div><div class="stat-sub">en ${savingGoals.length} metas</div></div>
+  `;
+
+  // Expense donut
+  const expBycat={};
+  transactions.filter(t=>t.type==='expense').forEach(t=>{ expBycat[t.cat]=(expBycat[t.cat]||0)+t.amount; });
+  const ec=Object.keys(expBycat), ev=Object.values(expBycat);
+  destroyChart('expenseChart');
+  charts['expenseChart']=new Chart(document.getElementById('expenseChart'),{
+    type:'doughnut',
+    data:{labels:ec,datasets:[{data:ev,backgroundColor:['#7c3aed','#ef4444','#06b6d4','#f59e0b','#10b981','#ec4899','#8b5cf6','#6b7280'],borderWidth:0}]},
+    options:{plugins:{legend:{labels:{color:'#94a3b8',padding:10,font:{size:11}}}},cutout:'55%'}
+  });
+
+  // Income vs expense bar (6 months)
+  const months=[], incData=[], expData=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(); d.setMonth(d.getMonth()-i);
+    const m=d.toISOString().slice(0,7);
+    months.push(d.toLocaleDateString('es-ES',{month:'short',year:'2-digit'}));
+    incData.push(transactions.filter(t=>t.type==='income'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
+    expData.push(transactions.filter(t=>t.type==='expense'&&t.date.startsWith(m)).reduce((s,t)=>s+t.amount,0));
+  }
+  destroyChart('incomeChart');
+  charts['incomeChart']=new Chart(document.getElementById('incomeChart'),{
+    type:'bar',
+    data:{labels:months,datasets:[
+      {label:'Ingresos',data:incData,backgroundColor:'rgba(16,185,129,.7)',borderRadius:4},
+      {label:'Gastos',data:expData,backgroundColor:'rgba(239,68,68,.7)',borderRadius:4}
+    ]},
+    options:{plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94a3b8',callback:v=>'$'+v}},x:{grid:{display:false},ticks:{color:'#94a3b8'}}}}
+  });
+
+  // Savings goals
+  document.getElementById('savings-list').innerHTML=savingGoals.length?savingGoals.map(g=>{
+    const p=Math.min(100,Math.round(g.current/g.target*100));
+    const left=g.target-g.current;
+    return `<div class="goal-card">
+      <div class="goal-header">
+        <div><span style="font-size:1.5rem">${g.icon}</span><div class="goal-name" style="margin-top:4px">${g.name}</div></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="addToSaving('${g.id}')">+ Abonar</button>
+          <button class="btn btn-ghost btn-sm" onclick="deleteSaving('${g.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="goal-amounts">$${g.current.toFixed(2)} / $${g.target.toFixed(2)} • Faltan $${left.toFixed(2)}</div>
+      <div class="goal-pct">${p}% logrado</div>
+      <div class="progress-bar-wrap" style="margin-top:6px"><div class="progress-bar" style="width:${p}%;background:var(--accent2)"></div></div>
+      ${g.date?`<div style="font-size:.75rem;color:var(--text2);margin-top:4px">📅 Meta: ${g.date}</div>`:''}
+    </div>`;
+  }).join(''):'<div class="empty" style="grid-column:1/-1"><div class="empty-icon">💰</div><p>Sin metas de ahorro</p></div>';
+
+  // Recent transactions
+  const sorted=[...transactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
+  document.getElementById('tx-list').innerHTML=sorted.map(t=>`
+    <div class="tx-item">
+      <div class="tx-icon" style="background:${t.type==='income'?'rgba(16,185,129,.2)':'rgba(239,68,68,.2)'}">${t.type==='income'?'💵':'💳'}</div>
+      <div class="tx-info"><div class="tx-name">${t.desc}</div><div class="tx-date">${t.date} • ${t.cat}</div></div>
+      <div class="tx-amount ${t.type}">${t.type==='income'?'+':'-'}$${t.amount.toFixed(2)}</div>
+      <button class="btn btn-ghost btn-sm" onclick="deleteTx('${t.id}')">✕</button>
+    </div>
+  `).join('');
+}
+
+function openTxModal(){
+  document.getElementById('tx-desc').value='';
+  document.getElementById('tx-amount').value='';
+  document.getElementById('tx-date').value=TODAY;
+  updateTxCats();
+  openModal('modal-tx');
+}
+
+function saveTx(){
+  const desc=document.getElementById('tx-desc').value.trim();
+  const amount=parseFloat(document.getElementById('tx-amount').value);
+  if(!desc||isNaN(amount)||amount<=0){alert('Completa todos los campos');return;}
+  transactions.push({id:uid(),type:document.getElementById('tx-type').value,desc,amount,cat:document.getElementById('tx-cat').value,date:document.getElementById('tx-date').value||TODAY});
+  save('transactions',transactions);
+  closeModal('modal-tx');
+  renderFinance();
+}
+
+function deleteTx(id){
+  transactions=transactions.filter(t=>t.id!==id);
+  save('transactions',transactions);
+  renderFinance();
+}
+
+function openSavingModal(){
+  ['sv-name','sv-icon','sv-target','sv-date'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('sv-current').value='0';
+  openModal('modal-saving');
+}
+
+function saveSaving(){
+  const name=document.getElementById('sv-name').value.trim();
+  const target=parseFloat(document.getElementById('sv-target').value);
+  if(!name||isNaN(target)||target<=0){alert('Nombre y meta son requeridos');return;}
+  savingGoals.push({id:uid(),name,icon:document.getElementById('sv-icon').value||'💰',target,current:parseFloat(document.getElementById('sv-current').value)||0,date:document.getElementById('sv-date').value});
+  save('savings',savingGoals);
+  closeModal('modal-saving');
+  renderFinance();
+}
+
+function deleteSaving(id){
+  if(!confirm('¿Eliminar esta meta?'))return;
+  savingGoals=savingGoals.filter(g=>g.id!==id);
+  save('savings',savingGoals);
+  renderFinance();
+}
+
+function addToSaving(id){
+  const amt=parseFloat(prompt('¿Cuánto vas a abonar?','0'));
+  if(isNaN(amt)||amt<=0)return;
+  const g=savingGoals.find(x=>x.id===id);
+  g.current=Math.min(g.target,g.current+amt);
+  save('savings',savingGoals);
+  renderFinance();
+}
+
+// ===================== TIPS =====================
+function renderTips(){
+  const recs=[];
+  const dailyHabits=habits.filter(h=>h.freq==='diario');
+  const todayDone=(completions[TODAY]||[]).length;
+  const todayTotal=dailyHabits.length;
+  const avgRate=dailyHabits.map(h=>getRate(h.id,7)).reduce((s,r)=>s+r,0)/(dailyHabits.length||1);
+
+  // Habit-based tips
+  if(todayTotal===0){
+    recs.push({type:'tip',title:'¡Empieza tu viaje!',body:'Aún no tienes hábitos registrados. Crea tu primer hábito en la sección de Hábitos. Comienza con algo pequeño y alcanzable, como "Beber 2 litros de agua" o "Leer 10 páginas al día".'});
+  } else if(todayDone===0){
+    recs.push({type:'warning',title:'Día sin completar hábitos',body:`Llevas 0 de ${todayTotal} hábitos completados hoy. Los primeros 5 minutos son los más difíciles. Elige el hábito más fácil y comienza por él ahora mismo.`});
+  } else if(todayDone===todayTotal){
+    recs.push({type:'default',title:'¡Perfecto! 🎉 Todos los hábitos completados',body:'Completaste todos tus hábitos del día. Eso requiere disciplina real. Considera añadir un nuevo hábito desafiante para seguir creciendo.'});
+  }
+
+  if(avgRate<50&&dailyHabits.length>0){
+    recs.push({type:'warning',title:'Tu consistencia esta semana es baja',body:`Tu tasa de completado promedio esta semana es del ${Math.round(avgRate)}%. Para mejorar: establece una hora fija para cada hábito, elimina fricciones del entorno y usa el método de "no romper la cadena".`});
+  }
+
+  if(avgRate>=80){
+    recs.push({type:'tip',title:'Excelente consistencia',body:`¡Promedio del ${Math.round(avgRate)}% esta semana! Estás formando hábitos sólidos. Considera aumentar la dificultad o duración de alguno de tus hábitos actuales.`});
+  }
+
+  // Streak tips
+  habits.forEach(h=>{
+    const s=getStreak(h.id);
+    if(s===0&&getRate(h.id,3)<50){
+      recs.push({type:'warning',title:`"${h.name}" está en riesgo`,body:`Llevas varios días sin completar "${h.name}". Replantea si el horario es el adecuado o si la meta es demasiado ambiciosa. Reducir el tiempo mínimo puede ayudarte a retomar el hábito.`});
+    }
+    if(s>=7&&s<h.goal){
+      recs.push({type:'tip',title:`¡${s} días seguidos con "${h.name}"!`,body:`Estás construyendo un hábito sólido. Según la ciencia, los hábitos se consolidan alrededor de los 21-66 días. ¡Sigue así!`});
+    }
+    if(s>=h.goal){
+      recs.push({type:'tip',title:`🏆 Meta alcanzada: "${h.name}"`,body:`Has superado tu meta de ${h.goal} días consecutivos con "${h.name}". Este hábito ya es parte de ti. ¡Establece una nueva meta más ambiciosa!`});
+    }
+  });
+
+  // Finance tips
+  const curMonth=TODAY.slice(0,7);
+  const monthInc=transactions.filter(t=>t.type==='income'&&t.date.startsWith(curMonth)).reduce((s,t)=>s+t.amount,0);
+  const monthExp=transactions.filter(t=>t.type==='expense'&&t.date.startsWith(curMonth)).reduce((s,t)=>s+t.amount,0);
+  const savingRate=monthInc>0?((monthInc-monthExp)/monthInc*100):0;
+
+  if(monthInc>0 && savingRate<10){
+    recs.push({type:'warning',title:'Tu tasa de ahorro es muy baja',body:`Este mes solo estás ahorrando el ${Math.max(0,savingRate).toFixed(1)}% de tus ingresos. El objetivo recomendado es al menos 20%. Revisa tus gastos en categorías no esenciales como entretenimiento o restaurantes.`});
+  }
+  if(savingRate>=20){
+    recs.push({type:'tip',title:'¡Excelente tasa de ahorro!',body:`Estás ahorrando el ${savingRate.toFixed(1)}% de tus ingresos este mes. Considera invertir parte de ese ahorro en fondos indexados o instrumentos de bajo riesgo para hacer crecer tu dinero.`});
+  }
+
+  const foodExp=transactions.filter(t=>t.cat==='Alimentación'&&t.date.startsWith(curMonth)).reduce((s,t)=>s+t.amount,0);
+  if(monthInc>0 && foodExp/monthInc>0.35){
+    recs.push({type:'warning',title:'Gasto alto en alimentación',body:`Alimentación representa el ${(foodExp/monthInc*100).toFixed(0)}% de tus ingresos este mes ($${foodExp.toFixed(2)}). Considera planificar las comidas de la semana con anticipación y cocinar en casa con mayor frecuencia.`});
+  }
+
+  if(savingGoals.length===0){
+    recs.push({type:'tip',title:'Define una meta de ahorro',body:'No tienes metas de ahorro definidas. Tener un objetivo concreto (fondo de emergencia, vacaciones, inversión) multiplica la motivación para ahorrar. Ve a la sección Finanzas y crea tu primera meta.'});
+  }
+
+  savingGoals.forEach(g=>{
+    const p=g.current/g.target*100;
+    if(g.date){
+      const daysLeft=Math.ceil((new Date(g.date)-new Date())/86400000);
+      const needed=(g.target-g.current)/Math.max(1,Math.ceil(daysLeft/30));
+      if(daysLeft>0&&p<90){
+        recs.push({type:'tip',title:`Meta "${g.name}": necesitas ahorrar $${needed.toFixed(0)}/mes`,body:`Para alcanzar tu meta de $${g.target} antes del ${g.date} (quedan ${daysLeft} días), necesitas ahorrar aproximadamente $${needed.toFixed(2)} por mes.`});
+      }
+    }
+  });
+
+  // General wellness
+  recs.push({type:'tip',title:'Regla del 1%',body:'Mejorar solo un 1% cada día genera un crecimiento del 37x en un año. No busques la perfección, busca la consistencia. Un día malo no arruina el progreso; rendirse sí.'});
+
+  if(!recs.length) recs.push({type:'tip',title:'Todo en orden 👍',body:'No hay alertas ni recomendaciones urgentes. ¡Sigue con tus hábitos y tu plan financiero!'});
+
+  document.getElementById('recs-wrap').innerHTML=recs.map(r=>`
+    <div class="rec-item ${r.type==='warning'?'warning':r.type==='tip'?'tip':''}">
+      <div class="rec-title">${r.title}</div>
+      <div class="rec-body">${r.body}</div>
+    </div>
+  `).join('');
+}
+
+// ===================== HELPERS =====================
+const charts={};
+function destroyChart(id){ if(charts[id]){charts[id].destroy();delete charts[id];} }
+
+function catBadge(cat){
+  return {salud:'badge-red',productividad:'badge-cyan',bienestar:'badge-green',finanzas:'badge-yellow'}[cat]||'badge-purple';
+}
+
+function getStreak(id){
+  let streak=0, d=new Date();
+  for(let i=0;i<365;i++){
+    const ds=d.toISOString().slice(0,10);
+    if((completions[ds]||[]).includes(id)) streak++;
+    else if(i>0) break;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+function getRate(id, days){
+  let done=0;
+  for(let i=0;i<days;i++){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=d.toISOString().slice(0,10);
+    if((completions[ds]||[]).includes(id)) done++;
+  }
+  return Math.round(done/days*100);
+}
+
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+// Close modal on bg click
+document.querySelectorAll('.modal-bg').forEach(bg=>{
+  bg.addEventListener('click',e=>{ if(e.target===bg) bg.classList.remove('open'); });
+});
+
+// ===================== INIT =====================
+seedIfEmpty();
+renderDashboard();
+
+// ===================== SERVICE WORKER =====================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('SW registrado:', reg.scope))
+      .catch(err => console.log('SW error:', err));
+  });
+}
+
+// ===================== INSTALL PROMPT =====================
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-btn').style.display = 'flex';
+});
+document.getElementById('install-btn')?.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') document.getElementById('install-btn').style.display = 'none';
+  deferredPrompt = null;
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-btn').style.display = 'none';
+});
+</script>
+</body>
+</html>
